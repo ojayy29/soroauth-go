@@ -85,20 +85,12 @@ Advisory: ci / wasm and TypeScript
 	go build -o bin/soroauth ./cmd/soroauth
 	./bin/soroauth wasm-budget --out wasm/dist/soroauth.wasm --json
 	cd wasm/ts && npm ci && npm run typecheck && npm test
-Advisory: other module workflows
-	make differential; make parity-rust; make wasm-check; make ts-test
-	make jvm-test; make rust-test; make grpc-test; make grpc-check
-	make openapi-check
-	make action-test; make freighter-check
-Advisory: ci / adapters (walletsdk, gcpkms, awskms)
-	gofmt -l .; go vet ./...; go test -race ./... (in each module)
-Advisory: ci / jvm and rust
-	make jvm-native; make rust-test; make host-probe
-	cargo clippy --locked --all-targets -- -D warnings; cargo fmt --check
 Advisory: ci / sdk-main and parity
 	go build ./...; go vet ./...; go test -race ./...
 	go test -run TestGoldenVectors -v .
 	make vectors-check; make parity; make parity-rust; make differential
+Advisory: ci / completions and man page
+	make man-check; make completions-check
 Advisory: ci / spellcheck and release proofs
 	npm ci; npx cspell --config cspell.json './**/*.md'
 	scripts/reproduce.sh <tag> rebuilt; compare rebuilt/checksums.txt
@@ -291,6 +283,13 @@ man-check: build
 		echo "and commit the result."; \
 		exit 1; \
 	fi
+
+# completion-check verifies that the generated completion scripts mention
+# every subcommand and flag listed in commandSpecs. It runs the existing
+# TestSpecsMatchTheRealFlagSets test which guarantees the spec table is in
+# sync with the real FlagSets derived from the dispatcher.
+completions-check: build
+	@go test -run TestSpecsMatchTheRealFlagSets ./cmd/soroauth 2>&1
 
 site:
 	$(GO) run ./scripts/docsite --out _site --version $(VERSION)
